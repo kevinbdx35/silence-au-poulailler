@@ -2,6 +2,10 @@
 
 Jeu d'infiltration 3D nocturne à la première personne (Three.js, Vite, Web Audio).
 
+Jouer en ligne : https://kevinbdx35.github.io/silence-au-poulailler/
+
+Pour le lancer sur sa machine :
+
     npm install
     npm run dev
 

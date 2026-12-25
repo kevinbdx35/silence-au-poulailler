@@ -188,7 +188,10 @@ export class Player {
     this.torch.intensity += (goal - this.torch.intensity) * (dt ? 1 - Math.exp(-22 * dt) : 1);
     this.torch.angle = this.hasTorch ? 0.47 : 0.36;
     this.torch.distance = this.hasTorch ? 32 : 17;
-    this.torch.visible = this.torch.intensity > 0.5; // éteinte, elle ne coûte rien
+    // Toujours présente dans la scène, sinon il faudrait préparer tous les programmes graphiques en double.
+    // Éteinte, les matières sautent son calcul (voir game.js) et son ombre n'est plus dessinée.
+    if (this.torch.intensity < 0.5) this.torch.intensity = 0;
+    this.torch.shadow.autoUpdate = this.torch.intensity > 0;
   }
 
   #collide() {

@@ -32,6 +32,7 @@ ou au chargement d'une sauvegarde (les volailles abattues, elles, sont sauvegard
 - `src/damage.js` : `SURFACE` (matière touchée), `MARK` (taille des impacts), `FRAGILE` (ce qui casse).
 - `src/layout.js` : plan de la propriété, partagé par le décor et la mini-carte.
 - `src/game.js` : `QUALITY` (niveaux graphiques ; `air` règle la finesse des ombres de contact et de la brume).
+- `src/bake.js` : recette de chaque matière (pierre, bois, galets...), calculée dans des fils séparés par `src/bake.worker.js`.
 - `src/weathering.js` : usure des murs, tuiles des toits, intérieur des fenêtres éclairées.
 - `src/flora.js` : arbres, buissons, herbe (détail proche et lointain), fleurs, feuilles mortes.
 - `src/atmosphere.js` : ombres de contact, brume, halo des lampes, faisceau de la torche.

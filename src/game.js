@@ -47,6 +47,11 @@ const GradeShader = {
     }`,
 };
 
+// Un projecteur éteint (la lampe torche) ne doit rien coûter : son calcul est sauté dans toutes les matières
+const spot = 'getSpotLightInfo( spotLight, geometryPosition, directLight );', chunk = THREE.ShaderChunk.lights_fragment_begin, at = chunk.indexOf(spot);
+const end = chunk.indexOf('RE_Direct( directLight', at), stop = chunk.indexOf(';', end) + 1;
+if (at > 0 && end > at) THREE.ShaderChunk.lights_fragment_begin = `${chunk.slice(0, at)}if ( spotLight.color.r > 0. ) {\n${chunk.slice(at, stop)}\n}${chunk.slice(stop)}`;
+
 export class Game {
   constructor(canvas, ui, audio, settings) {
     Object.assign(this, { canvas, ui, audio, settings });
@@ -64,6 +69,7 @@ export class Game {
   async init() {
     const { ui } = this;
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: this.settings.quality === 'low', powerPreference: 'high-performance' });
+    this.renderer.debug.checkShaderErrors = import.meta.env.DEV; // en ligne, cette vérification bloquerait le chargement
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -73,33 +79,59 @@ export class Game {
 
     const T = {};
     this.env = new Environment(this.scene, T);
+    const textures = textureSteps(T, this.renderer.capabilities.getMaxAnisotropy());
     const jobs = [
-      ...textureSteps(T, this.renderer.capabilities.getMaxAnisotropy()).map((f) => [f, 'Peinture des matières']),
+      ...textures.steps.map((f) => [f, 'Peinture des matières']),
       ...this.env.steps().map((f) => [f, 'Construction de la propriété']),
+      [() => { this.#composer(); this.#warmPasses(); }, 'Construction de la propriété'], // la carte graphique travaille pendant la suite
       [() => this.#populate(T), 'Réveil discret du poulailler'],
     ];
     try { await document.fonts.load('600 16px "Archivo Variable"'); } catch { /* police de secours */ }
     for (let i = 0; i < jobs.length; i++) {
-      ui.loading(i / jobs.length, jobs[i][1]);
+      ui.loading(i / jobs.length * 0.6, jobs[i][1]);
       await nextFrame();
       jobs[i][0]();
     }
-    ui.loading(0.97, 'Extinction des feux');
+    ui.loading(0.62, 'Extinction des feux');
     await nextFrame();
     this.env.reflections(this.renderer);
-    this.#composer();
     this.applySettings();
     window.addEventListener('resize', () => this.#resize());
+    this.missions.reset(); this.damage.reset(); this.#resetWorld();
+    // Les matières finissent de se peindre pendant que la carte graphique prépare ses programmes
+    await Promise.all([textures.finish(), this.#compile((k) => ui.loading(0.65 + k * 0.3, 'Extinction des feux'))]);
     this.toMenu(true);
-    // Précompile les deux variantes de shaders (lampe éteinte et allumée) pour éviter un à-coup en jeu
-    for (const on of [true, false]) { this.player.torch.visible = on; this.renderer.compile(this.scene, this.camera); }
     this.last = performance.now();
     this.renderer.setAnimationLoop(() => this.#frame());
+  }
+
+  /** Prépare les programmes graphiques sans bloquer la page, pour la cible où la scène est vraiment dessinée. */
+  async #compile(progress) {
+    const { renderer, scene, camera } = this, target = renderer.getRenderTarget();
+    renderer.setRenderTarget(this.air?.full ?? null);
+    // Firefox n'a pas la préparation parallèle : on lance tout, la première image attendra ce qui manque
+    const parallel = renderer.extensions.has('KHR_parallel_shader_compile'), ready = parallel ? renderer.compileAsync(scene, camera) : renderer.compile(scene, camera);
+    renderer.setRenderTarget(target);
+    if (!parallel) return;
+    const list = [...renderer.info.programs], t = setInterval(() => progress(list.filter((p) => p.isReady()).length / list.length), 120);
+    try { await ready; } finally { clearInterval(t); }
+  }
+
+  /** Lance la préparation des effets d'image (brume, halo, étalonnage) sans l'attendre. */
+  #warmPasses() {
+    if (!this.composer) return;
+    const { renderer, air, bloom, grade } = this, quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), eye = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    quad.geometry.deleteAttribute('normal'); // comme la surface plein écran des passes, sinon les programmes seraient refaits
+    renderer.setRenderTarget(air.half);
+    for (const m of [air.gather, air.blend, bloom.materialHighPassFilter, ...bloom.separableBlurMaterials, bloom.compositeMaterial, bloom.blendMaterial]) { quad.material = m; renderer.compile(quad, eye); }
+    renderer.setRenderTarget(null); quad.material = grade.material; renderer.compile(quad, eye);
+    quad.geometry.dispose();
   }
 
   #populate(T) {
     const { env, audio, ui } = this;
     this.player = new Player(this.camera, env, this.settings);
+    if (this.air) this.air.player = this.player;
     this.surveillance = new SurveillanceSystem(this.scene, env, this.settings);
     this.flock = createFlock(this.scene, T);
     this.floaters = new Floaters(this.scene, T);
@@ -230,8 +262,12 @@ export class Game {
     this.camera.fov = 50; this.camera.updateProjectionMatrix();
     this.ui.capture(false);
     this.ui.setContinue(loadProgress());
+    if (first) {
+      // Première image dessinée derrière l'écran de chargement : le menu apparaît fluide
+      this.menuTime = 0; this.last = performance.now(); this.#frame();
+      const gl = this.renderer.getContext(); this.renderer.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    }
     this.ui.show('menu');
-    if (first) this.menuTime = 0;
   }
 
   async begin(save = null) {

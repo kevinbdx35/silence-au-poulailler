@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node tests/playthrough.mjs && node tests/physics.mjs && node tests/rifle.mjs && node tests/damage.mjs && node tests/interface.mjs chromium && node tests/interface.mjs firefox"
+    "test": "node tests/playthrough.mjs && node tests/physics.mjs && node tests/rifle.mjs && node tests/damage.mjs && node tests/interface.mjs chromium && node tests/interface.mjs firefox && node tests/touch.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",

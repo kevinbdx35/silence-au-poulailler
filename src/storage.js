@@ -1,4 +1,6 @@
 // Paramètres et progression, persistés dans LocalStorage.
+import { TOUCH } from './device.js';
+
 const SETTINGS_KEY = 'sap.settings.v1';
 const SAVE_KEY = 'sap.save.v1';
 
@@ -9,9 +11,9 @@ export const DEFAULT_SETTINGS = Object.freeze({
   effects: true,
   sensitivity: 50,
   invertY: false,
-  fov: 72,
-  brightness: 50,
-  quality: 'medium', // low | medium | high
+  fov: TOUCH ? 60 : 72, // un écran de téléphone est plus large que haut : 60 donne la même vue en largeur
+  brightness: TOUCH ? 66 : 50, // en qualité basse, l'image n'a pas l'étalonnage qui éclaircit les ombres
+  quality: TOUCH ? 'low' : 'medium', // low | medium | high
   adaptive: true,
   cameraSpeed: 100, // vitesse de rotation des caméras, en %
   headBob: true,
@@ -41,7 +43,7 @@ export function loadSettings() {
   for (const key of Object.keys(DEFAULT_SETTINGS)) {
     if (typeof stored[key] === typeof DEFAULT_SETTINGS[key]) out[key] = stored[key];
   }
-  if (!['low', 'medium', 'high'].includes(out.quality)) out.quality = 'medium';
+  if (!['low', 'medium', 'high'].includes(out.quality)) out.quality = DEFAULT_SETTINGS.quality;
   return out;
 }
 

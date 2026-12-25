@@ -39,6 +39,22 @@
     <div id="reticle"></div>
     <p id="prompt"><kbd>E</kbd><span id="prompt-text"></span></p>
   </div>
+  <div id="pad">
+    <div id="stick-zone"></div>
+    <div id="look-zone"></div>
+    <div id="stick" aria-hidden="true"><i id="stick-knob"></i></div>
+    <div class="pad-top">
+      <button type="button" id="pad-rifle" aria-label="Sortir ou ranger le fusil">AH416</button>
+      <button type="button" id="pad-journal" aria-label="Journal de mission"><i class="ph ph-notebook"></i></button>
+      <button type="button" id="pad-pause" aria-label="Pause"><i class="ph ph-pause"></i></button>
+    </div>
+    <button type="button" id="pad-use"><i class="ph ph-hand-tap"></i><span id="pad-use-text"></span></button>
+    <button type="button" id="pad-fire" aria-label="Tirer"><i class="ph ph-crosshair"></i><span id="pad-ammo"></span></button>
+    <button type="button" id="pad-torch" aria-label="Lampe torche"><i class="ph ph-flashlight"></i></button>
+    <button type="button" id="pad-crouch" aria-label="S'accroupir ou se relever"><i class="ph ph-arrow-fat-line-down"></i></button>
+    <button type="button" id="pad-jump" aria-label="Sauter"><i class="ph ph-arrow-fat-line-up"></i></button>
+  </div>
+  <div id="rotate"><i class="ph ph-device-rotate"></i><p>Tournez votre téléphone</p><small>Le jeu se joue à l'horizontale. Si l'écran ne tourne pas, déverrouillez la rotation du téléphone.</small><button type="button" class="btn" data-act="pause">Menu pause</button></div>
   <div id="toasts" role="status"></div>
   <p id="subtitle" role="status"><strong id="sub-who"></strong><span id="sub-text"></span></p>
   <div id="chapter" aria-hidden="true"><p id="chapter-code"></p><p id="chapter-title"></p></div>
@@ -59,7 +75,6 @@
         <button type="button" data-act="controls">Commandes</button>
         <button type="button" data-act="quit">Quitter</button>
       </nav>
-      <p class="touch-note">Ce jeu demande un clavier et une souris.</p>
     </section>
 
     <section class="screen" data-name="confirm">
@@ -87,7 +102,7 @@
             <label class="toggle"><span>Résolution adaptative</span><input type="checkbox" name="adaptive"></label>
           </fieldset>
           <fieldset><legend>Jeu</legend>
-            <label class="slider"><span>Sensibilité de la souris</span><output></output><input type="range" name="sensitivity" min="5" max="100" data-unit=" %"></label>
+            <label class="slider"><span>Sensibilité <span class="desk">de la souris</span><span class="hand">du regard</span></span><output></output><input type="range" name="sensitivity" min="5" max="100" data-unit=" %"></label>
             <label class="slider"><span>Vitesse de rotation des caméras</span><output></output><input type="range" name="cameraSpeed" min="40" max="180" step="10" data-unit=" %"></label>
             <label class="toggle"><span>Inverser l'axe vertical</span><input type="checkbox" name="invertY"></label>
             <label class="toggle"><span>Balancement de la vue</span><input type="checkbox" name="headBob"></label>
@@ -100,7 +115,11 @@
     <section class="screen" data-name="controls">
       <div class="panel">
         <h2>Commandes</h2>
-        <div class="keys">
+        <div class="keys hand">
+          <dl><div><dt>Pouce gauche</dt><dd>Marcher. Poussez plus loin pour courir, bruyant</dd></div><div><dt>Pouce droit</dt><dd>Glisser pour regarder</dd></div><div><dt><i class="ph ph-hand-tap"></i></dt><dd>Interagir, devant un objet</dd></div><div><dt><i class="ph ph-notebook"></i></dt><dd>Journal de mission</dd></div></dl>
+          <dl><div><dt><i class="ph ph-flashlight"></i></dt><dd>Lampe torche</dd></div><div><dt><i class="ph ph-arrow-fat-line-down"></i></dt><dd>S'accroupir, silencieux</dd></div><div><dt><i class="ph ph-arrow-fat-line-up"></i></dt><dd>Sauter</dd></div><div><dt><i class="ph ph-crosshair"></i></dt><dd>Tirer, fusil sorti</dd></div></dl>
+        </div>
+        <div class="keys desk">
           <dl><div><dt><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Se déplacer (WASD accepté)</dd></div><div><dt><kbd>Souris</kbd></dt><dd>Regarder</dd></div><div><dt><kbd>Shift</kbd></dt><dd>Courir, bruyant</dd></div><div><dt><kbd>C</kbd></dt><dd>S'accroupir, silencieux</dd></div><div><dt><kbd>Espace</kbd></dt><dd>Sauter</dd></div></dl>
           <dl><div><dt><kbd>E</kbd></dt><dd>Interagir, examiner</dd></div><div><dt><kbd>F</kbd></dt><dd>Lampe torche</dd></div><div><dt><kbd>J</kbd></dt><dd>Journal de mission</dd></div><div><dt><kbd>R</kbd></dt><dd>Sortir ou ranger le fusil</dd></div><div><dt><kbd>Clic gauche</kbd></dt><dd>Tirer, très bruyant</dd></div><div><dt><kbd>Échap</kbd></dt><dd>Pause</dd></div></dl>
         </div>
@@ -121,7 +140,7 @@
     </section>
 
     <section class="screen" data-name="reader">
-      <article class="panel reader"><div id="reader-map"></div><div><h2 id="reader-title"></h2><div id="reader-text"></div><p class="hint"><kbd>E</kbd> Fermer</p></div></article>
+      <article class="panel reader"><div id="reader-map"></div><div><h2 id="reader-title"></h2><div id="reader-text"></div><p class="hint desk"><kbd>E</kbd> Fermer</p><div class="row hand"><button type="button" class="btn solid" data-act="close-reader">Fermer</button></div></div></article>
     </section>
 
     <section class="screen" data-name="failed">

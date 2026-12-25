@@ -5,12 +5,16 @@ import { Game } from './game.js';
 import { UI } from './ui.js';
 import { AudioEngine } from './audio.js';
 import { loadSettings, loadProgress } from './storage.js';
+import { TOUCH } from './device.js';
+import { TouchControls } from './touch.js';
 
 const settings = loadSettings();
 const ui = new UI(settings);
 const audio = new AudioEngine(settings);
 const canvas = document.getElementById('view');
 const game = new Game(canvas, ui, audio, settings);
+document.body.classList.toggle('touch', TOUCH);
+if (TOUCH) game.touch = new TouchControls(game);
 
 const actions = {
   new: () => (loadProgress() ? ui.show('confirm', { push: true }) : game.begin()),
@@ -21,6 +25,8 @@ const actions = {
   back: () => ui.back(),
   defaults: () => game.resetSettings(),
   resume: () => game.resume(),
+  pause: () => game.pause(),
+  'close-reader': () => game.closeReader(),
   checkpoint: () => game.respawn(true),
   retry: () => game.respawn(true),
   menu: async () => { await ui.fade(true, 300); game.toMenu(); ui.fade(false, 500); },

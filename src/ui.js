@@ -1,6 +1,7 @@
 // Interface : écrans, HUD, notifications, sous-titres et repères d'objectif.
 import * as THREE from 'three';
 import { MISSIONS } from './missions.js';
+import { TOUCH } from './device.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -74,7 +75,7 @@ export class UI {
   // ------------------------------------------------------------ HUD
   #set(id, prop, v) { const k = id + prop; if (this.cache[k] === v) return; this.cache[k] = v; const el = $(id); if (prop === 'text') el.textContent = v; else if (prop === 'bar') el.style.transform = `scaleX(${v})`; else el.classList.toggle(prop, v); }
 
-  hud({ health, stamina, alert, seen, torch, hasTorch, clock, pause, prompt, stance, winded, rifle, armed }) {
+  hud({ health, stamina, alert, seen, torch, hasTorch, clock, pause, prompt, stance, winded, rifle, armed, ammo, crouching }) {
     this.#set('health-bar', 'bar', (health / 100).toFixed(3)); this.#set('vital-health', 'low', health < 35);
     this.#set('stamina-bar', 'bar', (stamina / 100).toFixed(3)); this.#set('vital-stamina', 'low', winded);
     this.#set('detect-bar', 'bar', alert.toFixed(3)); this.#set('detect', 'on', alert > 0.01 || seen); this.#set('detect', 'seen', seen);
@@ -85,6 +86,12 @@ export class UI {
     this.#set('stance', 'text', stance);
     this.#set('prompt', 'on', !!prompt); this.#set('reticle', 'on', !!prompt);
     if (prompt) this.#set('prompt-text', 'text', prompt);
+    if (TOUCH) {
+      this.#set('pad-use', 'on', !!prompt); if (prompt) this.#set('pad-use-text', 'text', prompt);
+      this.#set('pad-torch', 'active', torch); this.#set('pad-crouch', 'active', crouching);
+      this.#set('pad', 'owned', !!rifle); this.#set('pad', 'armed', armed); this.#set('pad-rifle', 'active', armed);
+      this.#set('pad-ammo', 'text', String(ammo ?? ''));
+    }
     $('fx-detect').style.opacity = (alert * 0.85).toFixed(2);
   }
 
@@ -95,7 +102,7 @@ export class UI {
       const st = manager.stepState(s), li = document.createElement('li');
       li.classList.toggle('done', st.done); li.classList.toggle('locked', st.locked);
       const i = document.createElement('i'); i.className = `ph ${st.done ? 'ph-check-square' : 'ph-square'}`;
-      li.append(i, s.label + (st.total > 1 ? ` ${st.count}/${st.total}` : ''));
+      li.append(i, (TOUCH ? s.label.replace(' (J)', '') : s.label) + (st.total > 1 ? ` ${st.count}/${st.total}` : ''));
       return li;
     }));
   }
@@ -180,7 +187,7 @@ export class UI {
     v.applyMatrix4(camera.projectionMatrix);
     let { x, y } = v;
     if (behind) y = -Math.abs(y) - 1; // la division par un z négatif a déjà inversé x
-    const k = Math.max(Math.abs(x) / (1 - 150 / w), Math.abs(y) / (1 - 260 / h)), off = behind || k > 1;
+    const k = Math.max(Math.abs(x) / (1 - 150 / w), Math.abs(y) / (1 - Math.min(260, h * 0.5) / h)), off = behind || k > 1;
     if (off) { x /= k; y /= k; }
     if (behind) x = -x;
     return { x, y, off };

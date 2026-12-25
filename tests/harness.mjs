@@ -2,11 +2,11 @@
 import { createServer } from 'vite';
 import * as pw from 'playwright';
 
-export async function open(browserName = 'chromium', viewport = { width: 1280, height: 720 }) {
+export async function open(browserName = 'chromium', viewport = { width: 1280, height: 720 }, device = {}) {
   const server = await createServer({ server: { port: 0, hmr: false }, logLevel: 'error' });
   await server.listen();
   const browser = await pw[browserName].launch(browserName === 'chromium' ? { args: ['--enable-gpu', '--use-angle=gl', '--ignore-gpu-blocklist'] } : {});
-  const page = await browser.newPage({ viewport });
+  const page = await browser.newPage({ viewport, ...device });
   page.setDefaultTimeout(6000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));

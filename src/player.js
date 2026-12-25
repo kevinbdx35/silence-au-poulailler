@@ -19,6 +19,7 @@ export class Player {
     this.pos = new THREE.Vector3();
     this.vel = new THREE.Vector3();
     this.held = new Map(); // code physique -> action
+    this.stick = { x: 0, y: 0, run: false }; // joystick tactile, y vers le bas
     this.eye = STAND;
     this.yaw = this.pitch = this.bob = this.stride = 0;
     this.health = this.stamina = 100;
@@ -71,7 +72,7 @@ export class Player {
 
   press(e) { const a = actionOf(e); if (a) this.held.set(e.code || e.key, a); return a; }
   release(e) { this.held.delete(e.code || e.key); if (e.key === 'Shift') { this.held.delete('ShiftLeft'); this.held.delete('ShiftRight'); } }
-  releaseAll() { this.held.clear(); }
+  releaseAll() { this.held.clear(); Object.assign(this.stick, { x: 0, y: 0, run: false }); }
   is(a) { for (const v of this.held.values()) if (v === a) return true; return false; }
 
   look(dx, dy) {
@@ -102,9 +103,9 @@ export class Player {
   update(dt) {
     const wish = new THREE.Vector3();
     if (!this.frozen) {
-      const f = +this.is('forward') - +this.is('back'), r = +this.is('right') - +this.is('left');
+      const f = +this.is('forward') - +this.is('back') - this.stick.y, r = +this.is('right') - +this.is('left') + this.stick.x;
       wish.set(-Math.sin(this.yaw) * f + Math.cos(this.yaw) * r, 0, -Math.cos(this.yaw) * f - Math.sin(this.yaw) * r);
-      if (wish.lengthSq() > 0) wish.normalize();
+      if (wish.lengthSq() > 1) wish.normalize(); // le joystick permet aussi d'avancer lentement
       if (this.is('jump') && this.grounded && this.stamina > 8) {
         if (this.crouching) this.toggleCrouch();
         else { this.vel.y = 5.6; this.grounded = false; this.stamina -= 8; this.airTop = this.pos.y; this.onJump(); }
@@ -113,7 +114,7 @@ export class Player {
     }
     const moving = wish.lengthSq() > 0;
     if (this.stamina <= 0) this.winded = true; else if (this.stamina > 22) this.winded = false;
-    this.running = moving && this.is('run') && !this.crouching && !this.winded && !this.frozen;
+    this.running = moving && (this.is('run') || this.stick.run) && !this.crouching && !this.winded && !this.frozen;
     this.stamina = THREE.MathUtils.clamp(this.stamina + (this.running ? -17 : moving ? 11 : 19) * dt, 0, 100);
 
     const speed = this.crouching ? SPEED.crouch : this.running ? SPEED.run : SPEED.walk;

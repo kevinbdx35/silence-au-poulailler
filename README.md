@@ -16,6 +16,9 @@ Ouvrez ensuite l'adresse affichée (http://localhost:5173 par défaut) dans Chro
 ZQSD ou WASD : se déplacer. Souris : regarder. Shift : courir. C : s'accroupir. Espace : sauter.
 E : interagir. F : lampe torche. J : journal. R : sortir ou ranger le fusil. Clic gauche : tirer. Échap : pause.
 
+Sur téléphone, à l'horizontale : pouce gauche pour marcher (pousser loin pour courir), pouce droit pour regarder, boutons à droite.
+La qualité basse y est choisie par défaut.
+
 ## Deux façons de finir
 
 Endormir Caruso avec la boîte à musique, ou l'abattre avec l'AH416 posé contre l'épouvantail du potager
@@ -32,6 +35,7 @@ ou au chargement d'une sauvegarde (les volailles abattues, elles, sont sauvegard
 - `src/damage.js` : `SURFACE` (matière touchée), `MARK` (taille des impacts), `FRAGILE` (ce qui casse).
 - `src/layout.js` : plan de la propriété, partagé par le décor et la mini-carte.
 - `src/game.js` : `QUALITY` (niveaux graphiques ; `air` règle la finesse des ombres de contact et de la brume).
+- `src/touch.js` : commandes tactiles (course du joystick, seuil de course, vitesse du regard).
 - `src/bake.js` : recette de chaque matière (pierre, bois, galets...), calculée dans des fils séparés par `src/bake.worker.js`.
 - `src/weathering.js` : usure des murs, tuiles des toits, intérieur des fenêtres éclairées.
 - `src/flora.js` : arbres, buissons, herbe (détail proche et lointain), fleurs, feuilles mortes.

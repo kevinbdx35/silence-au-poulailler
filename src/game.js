@@ -17,11 +17,13 @@ import { AtmospherePass } from './atmosphere.js';
 import { MissionManager, MISSIONS, REACTIONS, SHOT_JOURNAL } from './missions.js';
 import { Minimap, planCanvas } from './minimap.js';
 import { loadProgress, saveProgress, clearProgress, saveSettings, DEFAULT_SETTINGS } from './storage.js';
+import { TOUCH } from './device.js';
 
 const CLOCK_START = 4 * 60 + 5, CLOCK_RATE = 1 / 12; // minutes de jeu par seconde réelle
 const RADIO_PAUSE = 30, RADIO_COOLDOWN = 75;
 const QUALITY = {
-  low: { ratio: 0.8, shadows: false, post: false, grass: 0.3, samples: 0 },
+  low: { ratio: TOUCH ? 1.2 : 0.8, // un téléphone a beaucoup de pixels sur un petit écran
+    shadows: false, post: false, grass: 0.3, samples: 0 },
   medium: { ratio: 1.25, shadows: true, post: true, grass: 0.7, samples: 2, air: { samples: 6, steps: 6, scale: 1 / 3 } },
   high: { ratio: 2, shadows: true, post: true, grass: 1, samples: 4, air: { samples: 12, steps: 12, scale: 1 / 2 } },
 };
@@ -343,11 +345,12 @@ export class Game {
 
   // Verrouillage de la souris. S'il est refusé, un message invite à recliquer et le glisser reste possible.
   lock() {
+    if (this.touch) { this.touch.fullscreen(); return; }
     if (document.pointerLockElement === this.canvas) return;
     try { this.canvas.requestPointerLock()?.catch?.(() => this.#syncCapture()); } catch { this.#syncCapture(); }
   }
   get locked() { return document.pointerLockElement === this.canvas; }
-  #syncCapture() { setTimeout(() => this.ui.capture(this.live && !this.locked), 350); }
+  #syncCapture() { setTimeout(() => this.ui.capture(this.live && !this.locked && !this.touch), 350); }
   lockChanged() {
     if (this.locked) this.ui.capture(false);
     else if (this.live || this.state === 'reading') this.pause();
@@ -371,6 +374,11 @@ export class Game {
     if (e.repeat) { e.preventDefault(); return; }
     const a = this.player.press(e);
     if (a) e.preventDefault();
+    this.act(a);
+  }
+
+  /** Une action du joueur, venue du clavier ou de l'écran tactile. */
+  act(a) {
     if (this.state !== 'playing') return;
     if (a === 'use' && this.interactions.current) this.interactions.current.use();
     else if (a === 'torch') { this.player.torchOn = !this.player.torchOn; this.audio.torch(this.player.torchOn); } else if (a === 'crouch') this.player.toggleCrouch();
@@ -421,7 +429,7 @@ export class Game {
 
   takeRifle() {
     this.weapon.take(); this.audio.pickup();
-    this.ui.toast('AH416 ajouté : clic gauche pour tirer, R pour ranger', 'ph-crosshair');
+    this.ui.toast(TOUCH ? 'AH416 ajouté : bouton viseur pour tirer' : 'AH416 ajouté : clic gauche pour tirer, R pour ranger', 'ph-crosshair');
     this.missions.add('fusil');
   }
 
@@ -507,7 +515,7 @@ export class Game {
       this.cut = null; this.state = 'playing'; p.frozen = false; this.held.visible = false;
       this.ui.cinematic(false);
       this.missions.add('berceuse');
-      this.ui.say([['Contrôle', 'J\'entends... rien. Rien du tout. Consignez-le dans le journal, touche J.']]);
+      this.ui.say([['Contrôle', `J'entends... rien. Rien du tout. Consignez-le dans le journal${TOUCH ? '' : ', touche J'}.`]]);
     }
   }
 
@@ -577,7 +585,7 @@ export class Game {
 
   /** Avance la simulation d'un pas. */
   tick(dt) {
-    if (this.state === 'paused' || this.state === 'reading' || this.state === 'failed') { this.ui.capture(false); return; }
+    if (this.state === 'paused' || this.state === 'reading' || this.state === 'failed' || (this.waiting && this.live)) { this.ui.capture(false); return; }
     this.time += dt;
     const { player: p, env, ui, missions: m, surveillance: s } = this;
     if (this.state === 'menu' || this.state === 'ended') this.#menuCamera(dt);
@@ -617,7 +625,7 @@ export class Game {
       health: p.health, stamina: p.stamina, winded: p.winded, alert: s.alert, seen: s.seen, torch: p.torchOn, hasTorch: p.hasTorch, pause: s.pause,
       clock: `${String(Math.floor(mins / 60) % 24).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`,
       prompt: this.state === 'playing' && !p.frozen ? this.interactions.current?.label() : null,
-      rifle: this.weapon.owned ? (this.weapon.drawn ? this.weapon.reloading > 0 ? 'Rechargement' : `AH416 ${this.weapon.ammo}` : 'AH416 rangé') : '', armed: this.weapon.drawn,
+      rifle: this.weapon.owned ? (this.weapon.drawn ? this.weapon.reloading > 0 ? 'Rechargement' : `AH416 ${this.weapon.ammo}` : 'AH416 rangé') : '', armed: this.weapon.drawn, ammo: this.weapon.reloading > 0 ? '' : this.weapon.ammo, crouching: p.crouching,
       stance: p.hidden ? 'Caché' : p.crouching ? 'Accroupi' : '',
     });
     this.mapTick = (this.mapTick ?? 0) + 1;

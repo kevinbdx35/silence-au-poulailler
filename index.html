@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Silence au poulailler, jeu d'infiltration nocturne</title>
+  <meta name="description" content="Jeu d'infiltration 3D à la première personne : traversez une propriété rurale endormie et rejoignez le poulailler sans réveiller personne.">
+  <meta name="theme-color" content="#0b1012">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b1012'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%23f0583a'/%3E%3C/svg%3E">
+</head>
+<body data-screen="loading">
+  <canvas id="view" aria-label="Vue du jeu"></canvas>
+  <div id="fx-hurt" aria-hidden="true"></div>
+  <div id="fx-detect" aria-hidden="true"></div>
+  <div id="fx-bars" aria-hidden="true"></div>
+
+  <div id="hud" aria-hidden="true">
+    <section class="hud-mission">
+      <p id="mission-title"></p>
+      <ul id="mission-steps"></ul>
+    </section>
+    <section id="detect" class="hud-detect">
+      <i class="ph ph-eye"></i>
+      <div class="meter"><b id="detect-bar"></b></div>
+      <span id="detect-text">Non détecté</span>
+    </section>
+    <section class="hud-map">
+      <canvas id="minimap"></canvas>
+      <p><i class="ph ph-clock"></i><time id="clock">04:05</time><span id="cam-pause"></span></p>
+    </section>
+    <section class="hud-vitals">
+      <p id="stance"></p>
+      <div class="vital" id="vital-health"><i class="ph ph-heart"></i><span>Santé</span><div class="meter"><b id="health-bar"></b></div></div>
+      <div class="vital" id="vital-stamina"><i class="ph ph-lightning"></i><span>Endurance</span><div class="meter"><b id="stamina-bar"></b></div></div>
+    </section>
+    <section class="hud-torch" id="torch-box"><i class="ph ph-flashlight" id="torch-icon"></i><span id="torch-text">Éteinte</span><kbd>F</kbd></section>
+    <section class="hud-rifle" id="rifle-box"><i class="ph ph-crosshair"></i><span id="rifle-text"></span><kbd>R</kbd></section>
+    <div id="markers"></div>
+    <div id="reticle"></div>
+    <p id="prompt"><kbd>E</kbd><span id="prompt-text"></span></p>
+  </div>
+  <div id="toasts" role="status"></div>
+  <p id="subtitle" role="status"><strong id="sub-who"></strong><span id="sub-text"></span></p>
+  <div id="chapter" aria-hidden="true"><p id="chapter-code"></p><p id="chapter-title"></p></div>
+  <button id="capture" type="button">Cliquez pour capturer la souris</button>
+
+  <main id="screens">
+    <section class="screen" data-name="loading">
+      <div class="load"><p class="load-title">Silence au poulailler</p><div class="meter"><b id="load-bar"></b></div><p id="load-text">Préparation de la nuit</p></div>
+    </section>
+
+    <section class="screen" data-name="menu">
+      <h1>Silence au poulailler</h1>
+      <p class="lead">Le village n'a pas dormi depuis onze nuits. Entrez, endormez le coq, repartez.</p>
+      <nav class="menu" aria-label="Menu principal">
+        <button type="button" data-act="new">Nouvelle partie</button>
+        <button type="button" data-act="continue" id="btn-continue">Continuer<small id="continue-info"></small></button>
+        <button type="button" data-act="options">Options</button>
+        <button type="button" data-act="controls">Commandes</button>
+        <button type="button" data-act="quit">Quitter</button>
+      </nav>
+      <p class="touch-note">Ce jeu demande un clavier et une souris.</p>
+    </section>
+
+    <section class="screen" data-name="confirm">
+      <div class="panel narrow">
+        <h2>Recommencer ?</h2><p>Votre progression actuelle sera effacée.</p>
+        <div class="row"><button type="button" class="btn solid" data-act="new-confirm">Recommencer</button><button type="button" class="btn" data-act="back">Annuler</button></div>
+      </div>
+    </section>
+
+    <section class="screen" data-name="options">
+      <div class="panel">
+        <h2>Options</h2>
+        <form id="options-form">
+          <fieldset><legend>Son</legend>
+            <label class="slider"><span>Volume général</span><output></output><input type="range" name="master" min="0" max="100" data-unit=" %"></label>
+            <label class="toggle"><span>Musique</span><input type="checkbox" name="music"></label>
+            <label class="toggle"><span>Ambiance (vent, grillons)</span><input type="checkbox" name="ambience"></label>
+            <label class="toggle"><span>Effets (pas, portes, animaux, alertes)</span><input type="checkbox" name="effects"></label>
+          </fieldset>
+          <fieldset><legend>Image</legend>
+            <div class="segment" role="radiogroup" aria-label="Qualité"><span>Qualité</span><div>
+              <label><input type="radio" name="quality" value="low"><b>Basse</b></label><label><input type="radio" name="quality" value="medium"><b>Moyenne</b></label><label><input type="radio" name="quality" value="high"><b>Haute</b></label></div></div>
+            <label class="slider"><span>Luminosité</span><output></output><input type="range" name="brightness" min="0" max="100" data-unit=" %"></label>
+            <label class="slider"><span>Champ de vision</span><output></output><input type="range" name="fov" min="60" max="95" data-unit="°"></label>
+            <label class="toggle"><span>Résolution adaptative</span><input type="checkbox" name="adaptive"></label>
+          </fieldset>
+          <fieldset><legend>Jeu</legend>
+            <label class="slider"><span>Sensibilité de la souris</span><output></output><input type="range" name="sensitivity" min="5" max="100" data-unit=" %"></label>
+            <label class="slider"><span>Vitesse de rotation des caméras</span><output></output><input type="range" name="cameraSpeed" min="40" max="180" step="10" data-unit=" %"></label>
+            <label class="toggle"><span>Inverser l'axe vertical</span><input type="checkbox" name="invertY"></label>
+            <label class="toggle"><span>Balancement de la vue</span><input type="checkbox" name="headBob"></label>
+          </fieldset>
+        </form>
+        <div class="row"><button type="button" class="btn solid" data-act="back">Retour</button><button type="button" class="btn" data-act="defaults">Valeurs par défaut</button></div>
+      </div>
+    </section>
+
+    <section class="screen" data-name="controls">
+      <div class="panel">
+        <h2>Commandes</h2>
+        <div class="keys">
+          <dl><div><dt><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Se déplacer (WASD accepté)</dd></div><div><dt><kbd>Souris</kbd></dt><dd>Regarder</dd></div><div><dt><kbd>Shift</kbd></dt><dd>Courir, bruyant</dd></div><div><dt><kbd>C</kbd></dt><dd>S'accroupir, silencieux</dd></div><div><dt><kbd>Espace</kbd></dt><dd>Sauter</dd></div></dl>
+          <dl><div><dt><kbd>E</kbd></dt><dd>Interagir, examiner</dd></div><div><dt><kbd>F</kbd></dt><dd>Lampe torche</dd></div><div><dt><kbd>J</kbd></dt><dd>Journal de mission</dd></div><div><dt><kbd>R</kbd></dt><dd>Sortir ou ranger le fusil</dd></div><div><dt><kbd>Clic gauche</kbd></dt><dd>Tirer, très bruyant</dd></div><div><dt><kbd>Échap</kbd></dt><dd>Pause</dd></div></dl>
+        </div>
+        <p class="hint">Restez hors des faisceaux. Accroupi dans un buisson, vous êtes presque invisible. Les orties piquent.</p>
+        <div class="row"><button type="button" class="btn solid" data-act="back">Retour</button></div>
+      </div>
+    </section>
+
+    <section class="screen" data-name="pause">
+      <h2 class="big">Pause</h2>
+      <nav class="menu" aria-label="Menu pause">
+        <button type="button" data-act="resume">Reprendre</button>
+        <button type="button" data-act="checkpoint">Dernier point de passage</button>
+        <button type="button" data-act="options">Options</button>
+        <button type="button" data-act="controls">Commandes</button>
+        <button type="button" data-act="menu">Menu principal</button>
+      </nav>
+    </section>
+
+    <section class="screen" data-name="reader">
+      <article class="panel reader"><div id="reader-map"></div><div><h2 id="reader-title"></h2><div id="reader-text"></div><p class="hint"><kbd>E</kbd> Fermer</p></div></article>
+    </section>
+
+    <section class="screen" data-name="failed">
+      <h2 class="big">Mission échouée</h2>
+      <p class="lead" id="fail-text">L'agence vous a récupéré à temps. Caruso, lui, chante encore.</p>
+      <nav class="menu" aria-label="Échec"><button type="button" data-act="retry">Réessayer</button><button type="button" data-act="menu">Menu principal</button></nav>
+    </section>
+
+    <section class="screen" data-name="ending">
+      <h2 class="big">Mission accomplie</h2>
+      <p class="lead" id="end-text"></p>
+      <dl id="end-stats"></dl>
+      <nav class="menu" aria-label="Fin"><button type="button" data-act="new-confirm">Rejouer</button><button type="button" data-act="menu">Menu principal</button></nav>
+    </section>
+
+    <section class="screen" data-name="bye">
+      <h2 class="big">Bonne nuit</h2>
+      <p class="lead">Votre progression est enregistrée. Vous pouvez fermer cet onglet.</p>
+      <nav class="menu" aria-label="Quitter"><button type="button" data-act="menu">Revenir au menu</button></nav>
+    </section>
+
+    <section class="screen" data-name="error">
+      <h2 class="big">Affichage 3D indisponible</h2>
+      <p class="lead" id="error-text"></p>
+    </section>
+  </main>
+  <div id="fade" aria-hidden="true"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

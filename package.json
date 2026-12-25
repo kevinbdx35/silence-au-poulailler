@@ -1,0 +1,22 @@
+{
+  "name": "silence-au-poulailler",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Jeu d'infiltration 3D nocturne à la première personne (Three.js)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node tests/playthrough.mjs && node tests/physics.mjs && node tests/rifle.mjs && node tests/damage.mjs && node tests/interface.mjs chromium && node tests/interface.mjs firefox"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@phosphor-icons/web": "^2.1.2",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1",
+    "vite": "^8.4.6"
+  }
+}
